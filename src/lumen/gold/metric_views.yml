@@ -1,0 +1,21 @@
+# Unity Catalog metric view (YAML) for engagement KPIs (synthetic)
+version: 1.1
+source: lumen_dev.gold.fact_engagement_snapshot
+dimensions:
+  - name: fiscal_year
+    expr: fiscal_year
+  - name: service_line
+    expr: service_line
+  - name: status
+    expr: status
+  - name: billing_category
+    expr: billing_category
+measures:
+  - name: engagements
+    expr: COUNT(1)
+  - name: total_hours
+    expr: SUM(total_hours)
+  - name: total_fee
+    expr: SUM(fee_amount)
+  - name: avg_realisation
+    expr: AVG(realisation)

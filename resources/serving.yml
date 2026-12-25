@@ -1,0 +1,21 @@
+resources:
+  model_serving_endpoints:
+    lumen_rca_agent:
+      name: lumen-rca-agent-${bundle.target}
+      config:
+        served_entities:
+          - entity_name: ${var.catalog}.ai.rca_agent
+            entity_version: "1"
+            workload_size: Small
+            scale_to_zero_enabled: true
+      ai_gateway:
+        usage_tracking_config: {enabled: true}
+        inference_table_config:
+          catalog_name: ${var.catalog}
+          schema_name: ai
+          table_name_prefix: rca_agent
+          enabled: true
+        rate_limits:
+          - calls: 120
+            key: user
+            renewal_period: minute

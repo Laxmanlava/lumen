@@ -1,0 +1,119 @@
+{
+ "head": "da75023f97bd07cbc918a4fd0835e5f963c33f5506a17244ba8b09fc9912bce1",
+ "items": [
+  {
+   "id": "EV-001",
+   "claim": "quarantined engagements (ERA-001)",
+   "expected": 7,
+   "actual": 7,
+   "passed": true,
+   "prev": "genesis",
+   "hash": "0d4d1fee38c79621cca15e0c088e8c8a5946c52c6e07af54473a7077605651a1"
+  },
+  {
+   "id": "EV-002",
+   "claim": "quarantined time rows: hours, orphan",
+   "expected": [
+    9,
+    4
+   ],
+   "actual": [
+    9,
+    4
+   ],
+   "passed": true,
+   "prev": "0d4d1fee38c79621cca15e0c088e8c8a5946c52c6e07af54473a7077605651a1",
+   "hash": "6259a95727c712fc9bb632ea324d11dd5e389c1dd719a82da55d374dbf842b76"
+  },
+  {
+   "id": "EV-003",
+   "claim": "time reconciliation: bronze = silver + quarantine",
+   "expected": 7126,
+   "actual": 7126,
+   "passed": true,
+   "prev": "6259a95727c712fc9bb632ea324d11dd5e389c1dd719a82da55d374dbf842b76",
+   "hash": "6f996668734f5762ffac8178a90dfa002ad5807082e4e8330abb94e67441c730"
+  },
+  {
+   "id": "EV-004",
+   "claim": "CDC: out-of-order update resolves to latest LSN",
+   "expected": "ISSUED",
+   "actual": "ISSUED",
+   "passed": true,
+   "prev": "6f996668734f5762ffac8178a90dfa002ad5807082e4e8330abb94e67441c730",
+   "hash": "1445a230856b212f75d987f22bcac5bd636a90253910a0088f1d589a5d0cd085"
+  },
+  {
+   "id": "EV-005",
+   "claim": "CDC: delete removed",
+   "expected": 0,
+   "actual": 0,
+   "passed": true,
+   "prev": "1445a230856b212f75d987f22bcac5bd636a90253910a0088f1d589a5d0cd085",
+   "hash": "42612cc6267e71c37e8af04c5431933aaf76542804cd9104c8b3b441fe246936"
+  },
+  {
+   "id": "EV-006",
+   "claim": "gold engagements",
+   "expected": 999,
+   "actual": 999,
+   "passed": true,
+   "prev": "42612cc6267e71c37e8af04c5431933aaf76542804cd9104c8b3b441fe246936",
+   "hash": "7f64f96fda35cdf706df90456a9c8b9539717caa12ff45f0d5c4a6a8ea19916d"
+  },
+  {
+   "id": "EV-007",
+   "claim": "model holdout AUC 0.893 >= 0.75 (chance 0.5)",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "7f64f96fda35cdf706df90456a9c8b9539717caa12ff45f0d5c4a6a8ea19916d",
+   "hash": "1a1bb4e32ed892ee4fb8b22eda659ae9662f0523716b495c5c971d3523abdbbe"
+  },
+  {
+   "id": "EV-008",
+   "claim": "retrieval hit@5 7/8 >= 80%",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "1a1bb4e32ed892ee4fb8b22eda659ae9662f0523716b495c5c971d3523abdbbe",
+   "hash": "eb6b858f7203c7289048f7bdf89f4f5b5717486fb7a1f607f79079a4556b1c3f"
+  },
+  {
+   "id": "EV-009",
+   "claim": "ACL: post-mortem hidden from all_staff",
+   "expected": false,
+   "actual": false,
+   "passed": true,
+   "prev": "eb6b858f7203c7289048f7bdf89f4f5b5717486fb7a1f607f79079a4556b1c3f",
+   "hash": "9a5de07cce0f27dadc799ffe69948c29704103d48a0b177f851363a396bdcc48"
+  },
+  {
+   "id": "EV-010",
+   "claim": "ACL: post-mortem visible to data_office",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "9a5de07cce0f27dadc799ffe69948c29704103d48a0b177f851363a396bdcc48",
+   "hash": "6d2f1ca7924f25ab9819d4ebaf59828b20848a1ea2ed8b015b012d5b5dc30092"
+  },
+  {
+   "id": "EV-011",
+   "claim": "prompt injection blocked",
+   "expected": "blocked",
+   "actual": "blocked",
+   "passed": true,
+   "prev": "6d2f1ca7924f25ab9819d4ebaf59828b20848a1ea2ed8b015b012d5b5dc30092",
+   "hash": "4919e1be2a63a93083703867fc01c82a62c8935ff3f113cd207436e72049686d"
+  },
+  {
+   "id": "EV-012",
+   "claim": "off-topic refused",
+   "expected": "no_answer",
+   "actual": "no_answer",
+   "passed": true,
+   "prev": "4919e1be2a63a93083703867fc01c82a62c8935ff3f113cd207436e72049686d",
+   "hash": "da75023f97bd07cbc918a4fd0835e5f963c33f5506a17244ba8b09fc9912bce1"
+  }
+ ]
+}

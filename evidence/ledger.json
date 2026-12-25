@@ -1,0 +1,167 @@
+{
+ "head": "f0c5397da40a3f34edf6a12ef6096ed2b5892b30c687e8947d1b79d49275afa1",
+ "items": [
+  {
+   "id": "EV-001",
+   "claim": "CV-07 failures: baseline",
+   "expected": 80,
+   "actual": 80,
+   "passed": true,
+   "prev": "genesis",
+   "hash": "f01c64fcd3bc04b939a5bb57691aa6fb0682e79e825e7b17ad1014a1f0169625"
+  },
+  {
+   "id": "EV-002",
+   "claim": "CV-07 failures: fix_rc1",
+   "expected": 50,
+   "actual": 50,
+   "passed": true,
+   "prev": "f01c64fcd3bc04b939a5bb57691aa6fb0682e79e825e7b17ad1014a1f0169625",
+   "hash": "ab86d9bd1db908ac4de371d480dd45167365e7db4d17bdb30b64876c549a2649"
+  },
+  {
+   "id": "EV-003",
+   "claim": "CV-07 failures: fix_rc2",
+   "expected": 20,
+   "actual": 20,
+   "passed": true,
+   "prev": "ab86d9bd1db908ac4de371d480dd45167365e7db4d17bdb30b64876c549a2649",
+   "hash": "96de9e4436ee492e80e047ff8057b1794f5d4562b6d5e96682e598f902a764a3"
+  },
+  {
+   "id": "EV-004",
+   "claim": "CV-07 failures: fix_both",
+   "expected": 10,
+   "actual": 10,
+   "passed": true,
+   "prev": "96de9e4436ee492e80e047ff8057b1794f5d4562b6d5e96682e598f902a764a3",
+   "hash": "37c87b8e833535276e7dfcd787edb918a7708f266b72beba94e0fcedea041e31"
+  },
+  {
+   "id": "EV-005",
+   "claim": "RC-3 buggy validator hides tier failures",
+   "expected": [
+    "duplicate"
+   ],
+   "actual": [
+    "duplicate"
+   ],
+   "passed": true,
+   "prev": "37c87b8e833535276e7dfcd787edb918a7708f266b72beba94e0fcedea041e31",
+   "hash": "0b3ef54ad849b8fbc221f3ca3921aabe5dcdd6e079197d16b103ddbcebcfc942"
+  },
+  {
+   "id": "EV-006",
+   "claim": "RC-3 fixed validator reports all",
+   "expected": [
+    "duplicate",
+    "tier_attribute"
+   ],
+   "actual": [
+    "duplicate",
+    "tier_attribute"
+   ],
+   "passed": true,
+   "prev": "0b3ef54ad849b8fbc221f3ca3921aabe5dcdd6e079197d16b103ddbcebcfc942",
+   "hash": "d85dc2dcf9df62fb12afdd52a5869a4174a76e11081da78b72f75a3e3d6226e0"
+  },
+  {
+   "id": "EV-007",
+   "claim": "row reconciliation: input = accepted + quarantined",
+   "expected": 5,
+   "actual": 5,
+   "passed": true,
+   "prev": "d85dc2dcf9df62fb12afdd52a5869a4174a76e11081da78b72f75a3e3d6226e0",
+   "hash": "04220f7677337255a0162239671470ada94e9bb98d273f90ac7de89daa57dfb4"
+  },
+  {
+   "id": "EV-008",
+   "claim": "quarantine reasons",
+   "expected": [
+    "duplicate",
+    "negative_hours",
+    "orphan_engagement"
+   ],
+   "actual": [
+    "duplicate",
+    "negative_hours",
+    "orphan_engagement"
+   ],
+   "passed": true,
+   "prev": "04220f7677337255a0162239671470ada94e9bb98d273f90ac7de89daa57dfb4",
+   "hash": "ad514b11cc21fd778f7015233bfe233a6332207a9ccd511b25412ecec8eb68d2"
+  },
+  {
+   "id": "EV-009",
+   "claim": "accepted hours total",
+   "expected": 14,
+   "actual": 14,
+   "passed": true,
+   "prev": "ad514b11cc21fd778f7015233bfe233a6332207a9ccd511b25412ecec8eb68d2",
+   "hash": "2f93415f594269b074a54b5a089c76267ee800ca947ae7e2e5bc6a6717027ab3"
+  },
+  {
+   "id": "EV-010",
+   "claim": "reject: graph pauses for human",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "2f93415f594269b074a54b5a089c76267ee800ca947ae7e2e5bc6a6717027ab3",
+   "hash": "466ff6101ebd86d72ac99a944b73dcd2f95fee4597e88232b8f201d373803cee"
+  },
+  {
+   "id": "EV-011",
+   "claim": "reject: nothing written before decision",
+   "expected": 0,
+   "actual": 0,
+   "passed": true,
+   "prev": "466ff6101ebd86d72ac99a944b73dcd2f95fee4597e88232b8f201d373803cee",
+   "hash": "b0b247c47bfb465938937481d52ca843bd5b58b87cf7393ff0aea5e2cf0dfba3"
+  },
+  {
+   "id": "EV-012",
+   "claim": "reject: proposals written",
+   "expected": false,
+   "actual": false,
+   "passed": true,
+   "prev": "b0b247c47bfb465938937481d52ca843bd5b58b87cf7393ff0aea5e2cf0dfba3",
+   "hash": "ecbbcdabb36bd9cfbc52a63ba2d692b832c97dbc05d404d869d26d8ec12ae654"
+  },
+  {
+   "id": "EV-013",
+   "claim": "approve: graph pauses for human",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "ecbbcdabb36bd9cfbc52a63ba2d692b832c97dbc05d404d869d26d8ec12ae654",
+   "hash": "247d8031bf0996fbe5e0ca9aeef7905624ba709d96a38ede408afe078e51ebd6"
+  },
+  {
+   "id": "EV-014",
+   "claim": "approve: nothing written before decision",
+   "expected": 0,
+   "actual": 0,
+   "passed": true,
+   "prev": "247d8031bf0996fbe5e0ca9aeef7905624ba709d96a38ede408afe078e51ebd6",
+   "hash": "e997b24e6e50c31db58c8e14f278d44c15124e93cd0edc82bb317a5dd20dd958"
+  },
+  {
+   "id": "EV-015",
+   "claim": "approve: proposals written",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "e997b24e6e50c31db58c8e14f278d44c15124e93cd0edc82bb317a5dd20dd958",
+   "hash": "e672e45800ad57e7fba2f56faf76c0530c2953d8a50e6c35fdcdb958c48c6c51"
+  },
+  {
+   "id": "EV-016",
+   "claim": "tampering with evidence is detected",
+   "expected": true,
+   "actual": true,
+   "passed": true,
+   "prev": "e672e45800ad57e7fba2f56faf76c0530c2953d8a50e6c35fdcdb958c48c6c51",
+   "hash": "f0c5397da40a3f34edf6a12ef6096ed2b5892b30c687e8947d1b79d49275afa1"
+  }
+ ]
+}

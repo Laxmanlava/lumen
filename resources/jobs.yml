@@ -1,0 +1,82 @@
+resources:
+  jobs:
+    lumen_e2e:
+      name: lumen-e2e-${bundle.target}
+      max_concurrent_runs: 1
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: scale
+          default: ${var.scale}
+        - name: batch_id
+          default: "B001"
+      environments:
+        - environment_key: default
+          spec:
+            client: "3"
+            dependencies:
+              - -r /Workspace/${workspace.file_path}/requirements.txt
+      tasks:
+        - task_key: setup_uc
+          notebook_task: {notebook_path: ../notebooks/00_setup_unity_catalog.py}
+        - task_key: generate_synthetic
+          depends_on: [{task_key: setup_uc}]
+          notebook_task: {notebook_path: ../notebooks/01_generate_synthetic_data.py}
+        - task_key: bronze_batch
+          depends_on: [{task_key: generate_synthetic}]
+          notebook_task: {notebook_path: ../notebooks/03_bronze_ingestion.py}
+        - task_key: bronze_stream_cdc
+          depends_on: [{task_key: generate_synthetic}]
+          notebook_task: {notebook_path: ../notebooks/02_kafka_streaming_ingestion.py}
+        - task_key: silver
+          depends_on: [{task_key: bronze_batch}, {task_key: bronze_stream_cdc}]
+          notebook_task: {notebook_path: ../notebooks/04_silver_cdc_scd.py}
+        - task_key: quality
+          depends_on: [{task_key: silver}]
+          notebook_task: {notebook_path: ../notebooks/05_data_quality.py}
+        - task_key: gold
+          depends_on: [{task_key: quality}]
+          notebook_task: {notebook_path: ../notebooks/06_gold_star_and_crr.py}
+        - task_key: governance
+          depends_on: [{task_key: gold}]
+          notebook_task: {notebook_path: ../notebooks/07_governance.py}
+        - task_key: optimize
+          depends_on: [{task_key: gold}]
+          notebook_task: {notebook_path: ../notebooks/08_optimization.py}
+        - task_key: ml_train
+          depends_on: [{task_key: gold}]
+          notebook_task: {notebook_path: ../notebooks/10_ml_engagement_risk.py}
+        - task_key: ka_index
+          depends_on: [{task_key: gold}]
+          notebook_task: {notebook_path: ../notebooks/11_knowledge_assistant.py}
+        - task_key: rca_on_failure
+          depends_on: [{task_key: gold}]
+          condition_task:
+            op: GREATER_THAN
+            left: "{{tasks.gold.values.cv_failures}}"
+            right: "0"
+        - task_key: rca_agent
+          depends_on: [{task_key: rca_on_failure, outcome: "true"}]
+          notebook_task: {notebook_path: ../notebooks/12_rca_multi_agent.py}
+        - task_key: evaluate_agents
+          depends_on: [{task_key: rca_agent}, {task_key: ka_index}]
+          notebook_task: {notebook_path: ../notebooks/13_llmops_evaluate_register.py}
+
+    lumen_kafka_stream:
+      name: lumen-kafka-stream-${bundle.target}
+      continuous:
+        pause_status: PAUSED
+      tasks:
+        - task_key: stream
+          notebook_task:
+            notebook_path: ../notebooks/02_kafka_streaming_ingestion.py
+            base_parameters: {mode: continuous}
+
+    lumen_maintenance:
+      name: lumen-maintenance-${bundle.target}
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: UTC
+      tasks:
+        - task_key: optimize
+          notebook_task: {notebook_path: ../notebooks/08_optimization.py}

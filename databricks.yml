@@ -1,0 +1,39 @@
+bundle:
+  name: lumen-audit-intelligence-platform
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for this environment
+    default: lumen_dev
+  scale:
+    description: Synthetic data scale factor (1 = ~100k engagements)
+    default: "1"
+  warehouse_id:
+    description: SQL warehouse for MCP read-only SQL and dashboards
+    default: ""
+  sonnet_endpoint:
+    default: databricks-claude-sonnet-4-5
+  haiku_endpoint:
+    default: databricks-claude-haiku-4-5
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: lumen_dev
+      scale: "1"
+  qa:
+    variables:
+      catalog: lumen_qa
+      scale: "3"
+  prod:
+    mode: production
+    variables:
+      catalog: lumen_prod
+      scale: "10"
+    run_as:
+      service_principal_name: lumen-platform-sp

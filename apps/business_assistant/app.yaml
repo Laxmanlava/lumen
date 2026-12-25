@@ -1,0 +1,6 @@
+command: ["streamlit", "run", "app.py", "--server.port", "8000", "--server.address", "0.0.0.0"]
+env:
+  - name: LUMEN_CATALOG
+    value: lumen_dev
+  - name: LUMEN_KA_ENDPOINT
+    value: lumen-ka-agent-dev

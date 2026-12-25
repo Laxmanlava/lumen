@@ -1,0 +1,6 @@
+resources:
+  apps:
+    lumen_business_assistant:
+      name: lumen-assistant-${bundle.target}
+      source_code_path: ../apps/business_assistant
+      description: Knowledge Assistant + RCA status for business users (synthetic)

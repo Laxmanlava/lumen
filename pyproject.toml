@@ -1,0 +1,12 @@
+[project]
+name = "lumen"
+version = "1.0.0"
+description = "Lumen Audit Intelligence Platform - synthetic Databricks Data + AI reference"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

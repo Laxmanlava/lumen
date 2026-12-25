@@ -1,0 +1,8 @@
+governed_tags:
+  sensitivity: [public, internal, confidential, pii]
+  region: [amer, emea, apac]
+column_tags:
+  silver.dim_employee.email: {sensitivity: pii}
+  silver.dim_employee.full_name: {sensitivity: pii}
+  silver.dim_client.client_name: {sensitivity: confidential}
+  gold.fact_billing.fee_amount: {sensitivity: confidential}

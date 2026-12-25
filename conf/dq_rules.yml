@@ -1,0 +1,44 @@
+# Declarative data quality rule catalogue (synthetic). severity: critical -> quarantine, warn -> flag
+rules:
+  - id: KAR-001
+    table: silver.key_attribute_current
+    name: tier_required_for_regulated
+    expr: "NOT (regulated_issuer_flag = 'Y' AND reporting_tier IS NULL)"
+    severity: critical
+    category: tier_attribute
+  - id: KAR-002
+    table: silver.key_attribute_current
+    name: no_duplicate_entity_load
+    expr: "dup_count = 1"
+    severity: critical
+    category: duplicate
+  - id: KAR-003
+    table: silver.key_attribute_current
+    name: report_date_not_future
+    expr: "report_date <= current_date()"
+    severity: warn
+    category: report_date
+  - id: ERA-001
+    table: silver.engagement
+    name: valid_status
+    expr: "status IN ('PROPOSED','PLANNING','FIELDWORK','REVIEW','ISSUED','ARCHIVED')"
+    severity: critical
+    category: domain
+  - id: ERA-002
+    table: silver.time_entry
+    name: hours_range
+    expr: "hours > 0 AND hours <= 24"
+    severity: critical
+    category: range
+  - id: ERA-003
+    table: silver.dim_client
+    name: single_current_version
+    expr: "current_versions = 1"
+    severity: critical
+    category: scd_integrity
+  - id: LNK-001
+    table: silver.entity_linkage
+    name: confidence_threshold
+    expr: "match_confidence >= 0.80"
+    severity: warn
+    category: linkage

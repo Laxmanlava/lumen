@@ -1,0 +1,8 @@
+[{"q":"my engagement does not appear in the regulatory submission","expect":"FAQ-01"},
+{"q":"meaning of the reporting tier attribute","expect":"FAQ-02"},
+{"q":"which person is allowed to fix a wrong tier","expect":"FAQ-03"},
+{"q":"refresh frequency of the CRR","expect":"FAQ-04"},
+{"q":"tier required for regulated issuer rule","expect":"DQ_RULES"},
+{"q":"maximum hours allowed on a time entry","expect":"DQ_RULES"},
+{"q":"columns in the key attribute history table","expect":"DATA_MODEL"},
+{"q":"why are entities absent from the CRR","expect":"FAQ-01"}]
