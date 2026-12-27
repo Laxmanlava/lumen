@@ -17,3 +17,6 @@ CREATE TABLE IF NOT EXISTS ${catalog}.ai.fix_proposals (
   proposal_id STRING, incident_id STRING, root_cause_id STRING, summary STRING, sql_patch STRING, code_patch STRING,
   confidence DOUBLE, evidence_json STRING, status STRING, proposed_by STRING, proposed_at TIMESTAMP,
   reviewed_by STRING, reviewed_at TIMESTAMP);
+CREATE TABLE IF NOT EXISTS ${catalog}.ai.rca_run_checkpoints (
+  incident_id STRING, state_json STRING, status STRING, decision STRING, reviewer STRING,
+  comment STRING, created_at TIMESTAMP, reviewed_at TIMESTAMP);

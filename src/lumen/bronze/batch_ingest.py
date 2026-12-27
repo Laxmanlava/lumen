@@ -52,7 +52,7 @@ def ingest_batch(spark, cfg, source_system: str, entity: str, path: str, batch_i
         return {"entity": entity, "batch_id": batch_id, "status": "SKIPPED_NOT_OWNER"}
 
     src = spark.read.parquet(path).withColumn("_src_file", F.col("_metadata.file_path"))
-    src = src.withColumn("_source_row_num", F.row_number().over(Window.partitionBy("_src_file").orderBy(*[c for c in src.columns if not c.startswith("_")])))
+    src = src.withColumn("_source_row_num", F.row_number().over(Window.partitionBy(F.lit(path)).orderBy(*[c for c in src.columns if not c.startswith("_")])))
     src = add_audit_columns(src.drop("_src_file").withColumn("_tmp_file", F.lit(path)), source_system, batch_id, F.col("_tmp_file")).drop("_tmp_file")
 
     dup = src.groupBy("_batch_id", "_source_file", "_source_row_num").count().where("count > 1").limit(1).count()
@@ -61,7 +61,7 @@ def ingest_batch(spark, cfg, source_system: str, entity: str, path: str, batch_i
 
     if not spark.catalog.tableExists(target):
         src.limit(0).write.saveAsTable(target)
-        spark.sql(f"ALTER TABLE {target} SET {BRONZE_PROPS.replace('TBLPROPERTIES', '')}")
+        spark.sql(f"ALTER TABLE {target} SET {BRONZE_PROPS}")
         spark.sql(f"ALTER TABLE {target} CLUSTER BY (_batch_id)")
 
     src.createOrReplaceTempView("_src_batch")

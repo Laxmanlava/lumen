@@ -3,7 +3,7 @@ from __future__ import annotations
 
 CLUSTERING = {
     "silver.time_entry": ["engagement_id", "work_date"],
-    "silver.dim_client": ["client_id", "is_current"],
+    "silver.dim_client": ["client_id"],
     "silver.key_attribute_current": ["entity_id"],
     "gold.fact_engagement_hours": ["engagement_id", "date_key"],
     "gold.crr_submission": ["dataset_year", "entity_id"],

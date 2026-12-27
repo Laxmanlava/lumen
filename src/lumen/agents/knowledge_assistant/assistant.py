@@ -1,30 +1,20 @@
-"""Knowledge Assistant for production business users (LangGraph).
-
-guard_in → classify (Haiku) → [retrieve | status_lookup | both] → answer (Sonnet) → guard_out
-"""
+"""LangGraph orchestration over the shared Lumen application services."""
 from __future__ import annotations
 
-from typing import Literal, TypedDict
+from typing import TypedDict
 
 import mlflow
-from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from lumen.agents.guardrails import check_input, check_output
-from lumen.agents.knowledge_assistant.index import hybrid_rank
 from lumen.agents.llm import TokenBudget, structured
-
-SYSTEM = """You are the Lumen Knowledge Assistant for business users at a fictional audit firm.
-Answer ONLY from the provided context and tool results. Cite every factual sentence with [doc:<chunk_id>].
-If the context is insufficient, say so and suggest who to contact (Data Stewardship). Never claim to change data.
-Use plain business language and keep answers under 180 words."""
-
-
-class KAIntent(BaseModel):
-    intent: Literal["docs", "status", "both", "out_of_scope"]
-    rewritten_query: str
-    engagement_id: str | None = None
+from lumen.application.answer import AnswerService
+from lumen.application.contracts import DiagnosticResult, RetrievalResult
+from lumen.application.diagnostics import DiagnosticsService
+from lumen.application.intent import IntentSafetyPolicy
+from lumen.application.ports import ChunkStore, Embedder
+from lumen.application.retrieval import RetrievalService
+from lumen.application.safety import SafetyService
 
 
 class KAAnswer(BaseModel):
@@ -37,72 +27,110 @@ class KAState(TypedDict, total=False):
     question: str
     guard: dict
     intent: dict
-    context: list[dict]
-    status: list[dict]
+    retrieval_result: RetrievalResult
+    diagnostic_result: DiagnosticResult | None
     answer: dict
     final: str
 
 
-def build_assistant(chunks_loader, embed_fn, tools, budget: TokenBudget):
-    @mlflow.trace(span_type="GUARDRAIL")
-    def guard_in(s):
-        return {"guard": check_input(s["question"])}
+class _CallableChunks(ChunkStore):
+    def __init__(self, loader): self.loader = loader
+    def load_chunks(self): return self.loader()
 
-    @mlflow.trace(span_type="LLM")
-    def classify(s):
-        if s["guard"]["blocked"]:
-            return {"intent": {"intent": "out_of_scope", "rewritten_query": "", "engagement_id": None}}
-        r: KAIntent = structured("router", KAIntent, [HumanMessage(
-            "Classify the business question as docs, status (needs a live engagement lookup), both, or out_of_scope. "
-            "Rewrite it as a standalone search query and extract an engagement id such as E-1a2b3c4d5e if present.\n"
-            f"Question: {s['guard']['masked']}")], budget)
-        return {"intent": r.model_dump()}
+
+class _CallableEmbedder(Embedder):
+    def __init__(self, fn): self.fn = fn
+    def embed(self, texts): return self.fn(texts)
+
+
+class _ToolSql:
+    def __init__(self, tools): self.tools = tools
+    def query(self, statement): return self.tools.run_readonly_sql(statement)
+
+
+def build_assistant(chunks_loader=None, embed_fn=None, tools=None, budget: TokenBudget | None = None, *, services=None):
+    """Build the graph. Production may inject the app's shared service graph; tests inject fakes."""
+    budget = budget or TokenBudget(max_tokens=12000)
+    if services is None:
+        if chunks_loader is None or embed_fn is None or tools is None:
+            raise ValueError("Provide services or chunks_loader, embed_fn and tools")
+        safety = SafetyService()
+        retrieval_service = RetrievalService(_CallableChunks(chunks_loader), _CallableEmbedder(embed_fn))
+        diagnostics_service = DiagnosticsService(_ToolSql(tools), tools.cat)
+        answer_service = AnswerService(safety)
+        policy = IntentSafetyPolicy(safety, diagnostics_service)
+    else:
+        safety = services.safety
+        retrieval_service = services.retrieval
+        diagnostics_service = services.diagnostics
+        answer_service = services.answer
+        policy = services.policy
+
+    @mlflow.trace(span_type="GUARDRAIL")
+    def guard_in(state):
+        assessment = policy.assess(state["question"])
+        return {"guard": {"blocked": assessment.blocked, "write_intent": assessment.write_intent,
+                          "masked": assessment.question},
+                "intent": {"intent": assessment.intent}}
 
     @mlflow.trace(span_type="RETRIEVER")
-    def retrieve(s):
-        q = s["intent"]["rewritten_query"] or s["question"]
-        chunks = chunks_loader()
-        top = hybrid_rank(q, embed_fn([q])[0], chunks, k=6)
-        return {"context": [{k: c[k] for k in ("chunk_id", "title", "content", "doc_type")} for c in top]}
+    def retrieve(state):
+        return {"retrieval_result": retrieval_service.retrieve(state["guard"]["masked"])}
 
     @mlflow.trace(span_type="TOOL")
-    def status_lookup(s):
-        eid = s["intent"].get("engagement_id")
-        return {"status": tools.run_readonly_sql(f"SELECT * FROM {tools.cat}.ai.engagement_status('{eid}')") if eid else []}
+    def status_lookup(state):
+        result = diagnostics_service.for_question(state["guard"]["masked"])
+        return {"diagnostic_result": result}
 
     @mlflow.trace(span_type="LLM")
-    def answer(s):
-        if s["intent"]["intent"] == "out_of_scope":
-            return {"answer": {"answer": "I can only help with Lumen platform data, rules and record status.", "citations": [], "confidence": 1.0}}
-        ctx = "\n\n".join(f"[doc:{c['chunk_id']}] {c['title']}\n{c['content']}" for c in s.get("context", []))
-        status = f"\nLive status (tool result, cite as [doc:STATUS#0]): {s.get('status')}" if s.get("status") else ""
-        note = "\nThe user asked to change data. Explain that changes go through the Stewardship Console." if s["guard"]["write_intent"] else ""
-        r: KAAnswer = structured("writer", KAAnswer, [SystemMessage(SYSTEM), HumanMessage(f"Context:\n{ctx}{status}{note}\n\nQuestion: {s['guard']['masked']}")], budget)
-        return {"answer": r.model_dump()}
+    def answer(state):
+        if state["intent"]["intent"] == "out_of_scope":
+            response = safety.refuse_blocked() if state["guard"]["blocked"] else None
+            if response is None:
+                response = type("Response", (), {"answer": "I can only help with Lumen platform data, rules and record status.",
+                                                   "citations": [], "confidence": 1.0})()
+            return {"answer": {"answer": response.answer, "citations": response.citations,
+                               "confidence": response.confidence}}
+
+        retrieval = state.get("retrieval_result", RetrievalResult())
+        diagnostics = state.get("diagnostic_result")
+
+        def invoke(messages):
+            from langchain_core.messages import HumanMessage, SystemMessage
+            model_messages = [SystemMessage(m["content"]) if m["role"] == "system" else HumanMessage(m["content"])
+                              for m in messages]
+            return structured("writer", KAAnswer, model_messages, budget)
+
+        response = answer_service.answer(state["guard"]["masked"], retrieval, diagnostics,
+                                         write_intent=state["guard"]["write_intent"], invoke=invoke)
+        return {"answer": {"answer": response.answer, "citations": response.citations,
+                           "confidence": response.confidence}}
 
     @mlflow.trace(span_type="GUARDRAIL")
-    def guard_out(s):
-        allowed = {c["chunk_id"] for c in s.get("context", [])} | {"STATUS#0"}
-        chk = check_output(s["answer"]["answer"], allowed)
-        final = chk["answer"]
-        if chk["invalid_citations"] or chk["uncited_ratio"] > 0.5:
-            final += "\n\n_Note: parts of this answer could not be verified against the knowledge base._"
-        return {"final": final}
+    def guard_out(state):
+        allowed = set()
+        retrieval = state.get("retrieval_result")
+        if retrieval:
+            allowed.update(retrieval.allowed_citations)
+        if state.get("diagnostic_result") is not None:
+            allowed.add("LIVE#0")
+        checked = safety.validate(state["answer"]["answer"], allowed)
+        return {"final": checked.answer}
 
-    g = StateGraph(KAState)
-    for n, f in [("guard_in", guard_in), ("classify", classify), ("retrieve", retrieve), ("status_lookup", status_lookup),
-                 ("answer", answer), ("guard_out", guard_out)]:
-        g.add_node(n, f)
-    g.add_edge(START, "guard_in")
-    g.add_edge("guard_in", "classify")
+    graph = StateGraph(KAState)
+    for name, node in [("guard_in", guard_in), ("retrieve", retrieve),
+                       ("status_lookup", status_lookup), ("answer", answer), ("guard_out", guard_out)]:
+        graph.add_node(name, node)
+    graph.add_edge(START, "guard_in")
 
-    def route(s):
-        i = s["intent"]["intent"]
-        return {"docs": ["retrieve"], "status": ["status_lookup"], "both": ["retrieve", "status_lookup"]}.get(i, ["answer"])
+    def route(state):
+        intent = state["intent"]["intent"]
+        return {"docs": ["retrieve"], "status": ["status_lookup"],
+                "both": ["retrieve", "status_lookup"]}.get(intent, ["answer"])
 
-    g.add_conditional_edges("classify", route, ["retrieve", "status_lookup", "answer"])
-    g.add_edge("retrieve", "answer")
-    g.add_edge("status_lookup", "answer")
-    g.add_edge("answer", "guard_out")
-    g.add_edge("guard_out", END)
-    return g.compile()
+    graph.add_conditional_edges("guard_in", route, ["retrieve", "status_lookup", "answer"])
+    graph.add_edge("retrieve", "answer")
+    graph.add_edge("status_lookup", "answer")
+    graph.add_edge("answer", "guard_out")
+    graph.add_edge("guard_out", END)
+    return graph.compile()

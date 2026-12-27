@@ -27,6 +27,8 @@ def test_graph_runs_to_interrupt_and_resumes():
     state, cfg = run_investigation(g, "INC-T", "CV-07 failed")
     assert "__interrupt__" in state
     assert {"data_profiler", "change_history_analyst", "lineage_analyst"} <= set(state["visited"])
+    state = resume_investigation(g, cfg, {"decision": "approve"})
+    assert "__interrupt__" in state and not written
     final = resume_investigation(g, cfg, {"decision": "approve", "reviewer": "T"})
     assert final["approval"]["approved"] and len(written) == 3
     assert "RCA report" in final["report"]

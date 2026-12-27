@@ -43,7 +43,19 @@ def load_config(overrides: dict | None = None) -> LumenConfig:
 
 
 def load_models_config() -> dict:
-    return yaml.safe_load((_CONF_DIR / "models.yml").read_text())
+    data = yaml.safe_load((_CONF_DIR / "models.yml").read_text())
+    # Explicit role overrides support endpoint names that differ across workspaces.
+    haiku = os.getenv("LUMEN_HAIKU_ENDPOINT")
+    sonnet = os.getenv("LUMEN_SONNET_ENDPOINT")
+    for role, settings in data.get("roles", {}).items():
+        override = haiku if role in {"router", "extractor", "summariser"} else sonnet
+        settings["endpoint"] = os.getenv(f"LUMEN_{role.upper()}_ENDPOINT") or override or settings["endpoint"]
+    if os.getenv("LUMEN_EMBED_ENDPOINT"):
+        data["embeddings"]["endpoint"] = os.environ["LUMEN_EMBED_ENDPOINT"]
+    router = data["roles"]["router"]["endpoint"]
+    writer = data["roles"]["writer"]["endpoint"]
+    data["fallbacks"] = {router: writer, writer: router}
+    return data
 
 
 def load_dq_rules() -> list[dict]:

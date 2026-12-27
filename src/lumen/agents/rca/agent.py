@@ -29,8 +29,9 @@ class RCAResponsesAgent(ResponsesAgent):
         hyps = state.get("hypotheses", [])
         text = "Investigation paused for human approval.\n\nHypotheses:\n" + "\n".join(
             f"* {h['root_cause_id']} ({h['confidence']:.2f}): {h['statement']}" for h in hyps)
+        cost = budget.cost_usd()
         return ResponsesAgentResponse(output=[self.create_text_output_item(text=text, id=str(uuid.uuid4()))],
-                                      custom_outputs={"tokens": budget.used, "cost_usd": budget.cost_usd()})
+                                      custom_outputs={"tokens": budget.used, "cost_usd": cost if cost is not None else "unknown"})
 
 
 mlflow.models.set_model(RCAResponsesAgent())

@@ -43,10 +43,15 @@ class TokenBudget:
     def exhausted(self) -> bool:
         return self.used >= self.max_tokens
 
-    def cost_usd(self) -> float:
+    def cost_usd(self) -> float | None:
         p = _CFG.get("pricing_usd_per_mtok", {})
-        return round(sum(v["input"] / 1e6 * p.get(k, {}).get("input", 0) + v["output"] / 1e6 * p.get(k, {}).get("output", 0)
-                         for k, v in self.by_endpoint.items()), 4)
+        costs = []
+        for endpoint, usage in self.by_endpoint.items():
+            rates = p.get(endpoint)
+            if rates is None or "input" not in rates or "output" not in rates:
+                return None
+            costs.append(usage["input"] / 1e6 * rates["input"] + usage["output"] / 1e6 * rates["output"])
+        return round(sum(costs), 4)
 
 
 def endpoint_for(role: str) -> str:

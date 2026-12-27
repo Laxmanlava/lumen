@@ -9,22 +9,48 @@ from collections import Counter
 from lumen.common.config import load_models_config
 
 
-def embed(texts: list[str]) -> list[list[float]]:
-    from databricks.sdk import WorkspaceClient
-    ep = load_models_config()["embeddings"]["endpoint"]
-    w = WorkspaceClient()
+def embed(texts: list[str], batch_size: int = 8, *, client=None, endpoint: str | None = None) -> list[list[float]]:
+    """Embed texts in small requests to keep serving calls within endpoint limits."""
+    if batch_size < 1:
+        raise ValueError("batch_size must be positive")
+    if not texts:
+        return []
+    ep = endpoint or load_models_config()["embeddings"]["endpoint"]
+    if client is None:
+        from databricks.sdk import WorkspaceClient
+        client = WorkspaceClient()
     out = []
-    for i in range(0, len(texts), 64):
-        r = w.serving_endpoints.query(name=ep, input=texts[i:i + 64])
-        out += [d.embedding for d in r.data]
+    for i in range(0, len(texts), batch_size):
+        batch = texts[i:i + batch_size]
+        r = client.serving_endpoints.query(name=ep, input=batch)
+        embeddings = [d.embedding for d in r.data]
+        if len(embeddings) != len(batch):
+            raise RuntimeError(
+                f"Embedding endpoint {ep!r} returned {len(embeddings)} vectors "
+                f"for {len(batch)} inputs"
+            )
+        out.extend(embeddings)
     return out
 
 
 def write_index(spark, cfg, chunks: list[dict]) -> int:
+    from pyspark.sql.types import ArrayType, DoubleType, StringType, StructField, StructType
+
     vecs = embed([f"{c['title']}\n{c['content']}" for c in chunks])
-    rows = [dict(c, embedding=v) for c, v in zip(chunks, vecs)]
+    if len(vecs) != len(chunks):
+        raise RuntimeError(f"Received {len(vecs)} embeddings for {len(chunks)} chunks")
+    rows = [dict(c, embedding=[float(value) for value in vector]) for c, vector in zip(chunks, vecs)]
+    schema = StructType([
+        StructField("chunk_id", StringType(), False),
+        StructField("doc_id", StringType(), False),
+        StructField("title", StringType(), False),
+        StructField("content", StringType(), False),
+        StructField("doc_type", StringType(), False),
+        StructField("app", StringType(), False),
+        StructField("embedding", ArrayType(DoubleType(), containsNull=False), False),
+    ])
     tbl = cfg.fq("ai", "ka_chunks")
-    spark.createDataFrame(rows).write.mode("overwrite").option("overwriteSchema", "true") \
+    spark.createDataFrame(rows, schema=schema).write.mode("overwrite").option("overwriteSchema", "true") \
          .option("delta.enableChangeDataFeed", "true").saveAsTable(tbl)
     return len(rows)
 

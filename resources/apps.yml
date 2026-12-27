@@ -2,5 +2,48 @@ resources:
   apps:
     lumen_business_assistant:
       name: lumen-assistant-${bundle.target}
-      source_code_path: ../apps/business_assistant
+      source_code_path: ../src
       description: Knowledge Assistant + RCA status for business users (synthetic)
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: chat-endpoint
+          serving_endpoint:
+            name: databricks-gpt-oss-120b
+            permission: CAN_QUERY
+        - name: embedding-endpoint
+          serving_endpoint:
+            name: databricks-gte-large-en
+            permission: CAN_QUERY
+        - name: chunks-table
+          uc_securable:
+            securable_full_name: ${var.catalog}.ai.ka_chunks
+            securable_type: TABLE
+            permission: SELECT
+        - name: engagement-table
+          uc_securable:
+            securable_full_name: ${var.catalog}.silver.engagement
+            securable_type: TABLE
+            permission: SELECT
+        - name: scope-period-table
+          uc_securable:
+            securable_full_name: ${var.catalog}.silver.scope_period_selection
+            securable_type: TABLE
+            permission: SELECT
+        - name: linkage-table
+          uc_securable:
+            securable_full_name: ${var.catalog}.silver.entity_linkage
+            securable_type: TABLE
+            permission: SELECT
+        - name: quarantine-table
+          uc_securable:
+            securable_full_name: ${var.catalog}.quality.quarantine
+            securable_type: TABLE
+            permission: SELECT
+        - name: crr-submission-table
+          uc_securable:
+            securable_full_name: ${var.catalog}.gold.crr_submission
+            securable_type: TABLE
+            permission: SELECT

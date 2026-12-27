@@ -1,14 +1,14 @@
-# Databricks Foundation Model API endpoints (pay-per-token). Change names to the ones in your workspace.
+# Databricks Foundation Model API endpoints. Override per workspace in databricks.yml.
 roles:
-  router:      {endpoint: databricks-claude-haiku-4-5,  temperature: 0.0, max_tokens: 512}
-  extractor:   {endpoint: databricks-claude-haiku-4-5,  temperature: 0.0, max_tokens: 1024}
-  summariser:  {endpoint: databricks-claude-haiku-4-5,  temperature: 0.1, max_tokens: 1024}
-  reasoner:    {endpoint: databricks-claude-sonnet-4-5, temperature: 0.0, max_tokens: 4096}
-  writer:      {endpoint: databricks-claude-sonnet-4-5, temperature: 0.2, max_tokens: 2048}
-  coder:       {endpoint: databricks-claude-sonnet-4-5, temperature: 0.0, max_tokens: 4096}
+  router:      {endpoint: databricks-gpt-oss-20b,  temperature: 0.0, max_tokens: 512}
+  extractor:   {endpoint: databricks-gpt-oss-20b,  temperature: 0.0, max_tokens: 1024}
+  summariser:  {endpoint: databricks-gpt-oss-20b,  temperature: 0.1, max_tokens: 1024}
+  reasoner:    {endpoint: databricks-gpt-oss-120b, temperature: 0.0, max_tokens: 4096}
+  writer:      {endpoint: databricks-gpt-oss-120b, temperature: 0.2, max_tokens: 2048}
+  coder:       {endpoint: databricks-gpt-oss-120b, temperature: 0.0, max_tokens: 4096}
 fallbacks:
-  databricks-claude-sonnet-4-5: databricks-claude-haiku-4-5
-  databricks-claude-haiku-4-5:  databricks-claude-sonnet-4-5
+  databricks-gpt-oss-120b: databricks-gpt-oss-20b
+  databricks-gpt-oss-20b:  databricks-gpt-oss-120b
 embeddings:
   endpoint: databricks-gte-large-en
   dimension: 1024
@@ -16,6 +16,4 @@ budgets:
   rca_max_tokens: 120000
   rca_max_iterations: 8
   ka_max_tokens: 12000
-pricing_usd_per_mtok:   # illustrative, for cost attribution only
-  databricks-claude-sonnet-4-5: {input: 3.0, output: 15.0}
-  databricks-claude-haiku-4-5:  {input: 1.0, output: 5.0}
+pricing_usd_per_mtok: {} # Add workspace-specific rates for cost attribution.

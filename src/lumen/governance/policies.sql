@@ -18,8 +18,15 @@ ALTER TABLE ${catalog}.silver.dim_employee ALTER COLUMN email SET TAGS ('sensiti
 ALTER TABLE ${catalog}.gold.fact_engagement_snapshot SET TAGS ('certified' = 'true', 'domain' = 'engagement');
 
 GRANT USE CATALOG ON CATALOG ${catalog} TO `lumen-analysts`;
+GRANT USE CATALOG ON CATALOG ${catalog} TO `lumen-ai-agents`;
+GRANT USE CATALOG ON CATALOG ${catalog} TO `lumen-stewards`;
 GRANT USE SCHEMA, SELECT ON SCHEMA ${catalog}.gold TO `lumen-analysts`;
 GRANT USE SCHEMA, SELECT ON SCHEMA ${catalog}.gold TO `lumen-ai-agents`;
 GRANT USE SCHEMA, SELECT ON SCHEMA ${catalog}.quality TO `lumen-ai-agents`;
+GRANT USE SCHEMA ON SCHEMA ${catalog}.ai TO `lumen-ai-agents`;
+GRANT USE SCHEMA ON SCHEMA ${catalog}.ai TO `lumen-stewards`;
 GRANT SELECT ON TABLE ${catalog}.silver.stewardship_change_log TO `lumen-ai-agents`;
 GRANT MODIFY, SELECT ON TABLE ${catalog}.ai.fix_proposals TO `lumen-ai-agents`;
+GRANT SELECT, MODIFY ON TABLE ${catalog}.ai.rca_run_checkpoints TO `lumen-ai-agents`;
+GRANT SELECT, MODIFY ON TABLE ${catalog}.ai.rca_run_checkpoints TO `lumen-stewards`;
+GRANT MODIFY, SELECT ON TABLE ${catalog}.ai.fix_proposals TO `lumen-stewards`;

@@ -15,7 +15,7 @@ resources:
           spec:
             client: "3"
             dependencies:
-              - -r /Workspace/${workspace.file_path}/requirements.txt
+              - -r ${workspace.file_path}/requirements.txt
       tasks:
         - task_key: setup_uc
           notebook_task: {notebook_path: ../notebooks/00_setup_unity_catalog.py}
@@ -48,7 +48,12 @@ resources:
           notebook_task: {notebook_path: ../notebooks/10_ml_engagement_risk.py}
         - task_key: ka_index
           depends_on: [{task_key: gold}]
-          notebook_task: {notebook_path: ../notebooks/11_knowledge_assistant.py}
+          timeout_seconds: 3600
+          notebook_task:
+            notebook_path: ../notebooks/11_knowledge_assistant.py
+            base_parameters:
+              haiku_endpoint: ${var.haiku_endpoint}
+              sonnet_endpoint: ${var.sonnet_endpoint}
         - task_key: rca_on_failure
           depends_on: [{task_key: gold}]
           condition_task:
@@ -57,10 +62,19 @@ resources:
             right: "0"
         - task_key: rca_agent
           depends_on: [{task_key: rca_on_failure, outcome: "true"}]
-          notebook_task: {notebook_path: ../notebooks/12_rca_multi_agent.py}
+          notebook_task:
+            notebook_path: ../notebooks/12_rca_multi_agent.py
+            base_parameters:
+              haiku_endpoint: ${var.haiku_endpoint}
+              sonnet_endpoint: ${var.sonnet_endpoint}
         - task_key: evaluate_agents
           depends_on: [{task_key: rca_agent}, {task_key: ka_index}]
-          notebook_task: {notebook_path: ../notebooks/13_llmops_evaluate_register.py}
+          notebook_task:
+            notebook_path: ../notebooks/13_llmops_evaluate_register.py
+            base_parameters:
+              haiku_endpoint: ${var.haiku_endpoint}
+              sonnet_endpoint: ${var.sonnet_endpoint}
+              warehouse_id: ${var.warehouse_id}
 
     lumen_kafka_stream:
       name: lumen-kafka-stream-${bundle.target}

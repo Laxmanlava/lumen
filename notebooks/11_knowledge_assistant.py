@@ -1,4 +1,13 @@
 # Databricks notebook source
+
+# MAGIC %pip install -r ../requirements.txt
+
+# COMMAND ----------
+
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
 # MAGIC %md
 # MAGIC # 11 Knowledge Assistant
 # MAGIC Builds the synthetic corpus, embeds it into Delta, and runs the business-user assistant (Haiku classify, Sonnet answer).
@@ -12,6 +21,10 @@ sys.path.insert(0, os.path.abspath("../src"))
 dbutils.widgets.text("catalog", "lumen_dev")
 dbutils.widgets.text("scale", "1")
 dbutils.widgets.text("batch_id", "B001")
+dbutils.widgets.text("haiku_endpoint", "databricks-gpt-oss-20b")
+dbutils.widgets.text("sonnet_endpoint", "databricks-gpt-oss-120b")
+os.environ["LUMEN_HAIKU_ENDPOINT"] = dbutils.widgets.get("haiku_endpoint")
+os.environ["LUMEN_SONNET_ENDPOINT"] = dbutils.widgets.get("sonnet_endpoint")
 from lumen.common.config import load_config
 from lumen.common.spark import apply_recommended_conf
 cfg = load_config({"catalog": dbutils.widgets.get("catalog"), "scale": dbutils.widgets.get("scale")})

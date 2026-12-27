@@ -12,5 +12,5 @@
 * RC-2: Use coalesce(kar_tier, fallback_reporting_tier) in CRR combine (risk low)
 * RC-2: Use coalesce(kar_tier, fallback_reporting_tier) in CRR combine (risk low)
 
-**Approval**: {'approved': True, 'proposal_ids': ['FP-6ca9a81065', 'FP-5e32387667', 'FP-9d9925a960'], 'reviewer': 'local-reviewer'}
+**Approval**: {'approved': True, 'proposal_ids': ['FP-473caa292e', 'FP-371b07b59c', 'FP-cb65b46095'], 'reviewer': 'local-reviewer'}
 **Tokens**: 1950, est. cost USD 0.0109

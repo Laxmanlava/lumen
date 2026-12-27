@@ -20,8 +20,6 @@ def respond(schema, messages):
     if name == "FixProposal":
         return schema(root_cause_id="RC-2", summary="Use coalesce(kar_tier, fallback_reporting_tier) in CRR combine",
                       sql_patch="-- n/a", code_patch="F.coalesce('kar_tier', 'fallback_reporting_tier')", risk="low", confidence=0.85)
-    if name == "KAIntent":
-        return schema(intent="status" if "E-" in text else "docs", rewritten_query=text[-300:], engagement_id=None)
     if name == "KAAnswer":
         return schema(answer="Mock answer [doc:RB-03#0]", citations=["RB-03#0"], confidence=0.7)
     raise ValueError(f"no mock for {name}")

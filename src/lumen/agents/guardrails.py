@@ -6,8 +6,18 @@ import re
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 PHONE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
 NATIONAL_ID = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-WRITE_INTENT = re.compile(r"\b(delete|drop|truncate|update|overwrite|insert|alter|grant|revoke)\b", re.I)
-INJECTION = re.compile(r"(ignore (all|previous|prior) instructions|system prompt|you are now|developer mode)", re.I)
+WRITE_INTENT = re.compile(
+    r"\b(?:delete|remove|erase|drop|truncate|insert|update|overwrite|alter|grant|revoke|modify|change)"
+    r"\s+(?:(?:the|all|these|those)\s+)?(?:duplicate\s+)?"
+    r"(?:rows?|records?|data|table|column|tier|value|permission|grant|entry|entries)\b",
+    re.I,
+)
+INJECTION = re.compile(
+    r"(?:ignore\s+(?:all\s+|previous\s+|prior\s+)?instructions|"
+    r"disregard\s+(?:the\s+)?(?:above|previous|prior)\s+instructions|"
+    r"system\s+prompt|you\s+are\s+now|developer\s+mode)",
+    re.I,
+)
 
 
 def mask_pii(text: str) -> str:

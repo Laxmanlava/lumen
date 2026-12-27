@@ -1,12 +1,13 @@
 """Single source of truth for agent tools. Used directly by LangGraph and exposed through the MCP server.
 
-All tools are READ-ONLY except propose_fix, which writes only to ai.fix_proposals.
+All tools are READ-ONLY except propose_fix, which requires explicit approval and writes only to ai.fix_proposals.
 """
 from __future__ import annotations
 
 import json
+import hashlib
 import re
-import uuid
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -32,17 +33,38 @@ class SparkBackend:
 class WarehouseBackend:
     """Databricks SQL Statement Execution API (used by the MCP server and the App)."""
     warehouse_id: str
+    client: object | None = None
+    timeout_seconds: int = 90
+    row_limit: int = MAX_ROWS
 
     def sql(self, query: str) -> list[dict]:
-        from databricks.sdk import WorkspaceClient
-        w = WorkspaceClient()
-        r = w.statement_execution.execute_statement(statement=query, warehouse_id=self.warehouse_id, wait_timeout="50s", row_limit=MAX_ROWS)
-        cols = [c.name for c in r.manifest.schema.columns]
-        return [dict(zip(cols, row)) for row in (r.result.data_array or [])]
+        w = self.client
+        if w is None:
+            from databricks.sdk import WorkspaceClient
+            w = WorkspaceClient()
+            self.client = w
+        r = w.statement_execution.execute_statement(statement=query, warehouse_id=self.warehouse_id,
+                                                     wait_timeout="50s", row_limit=self.row_limit)
+        deadline = time.monotonic() + self.timeout_seconds
+        while str(r.status.state).rsplit(".", 1)[-1].upper() in {"PENDING", "RUNNING"} and time.monotonic() < deadline:
+            time.sleep(1)
+            r = w.statement_execution.get_statement(statement_id=r.statement_id)
+        state = str(r.status.state).rsplit(".", 1)[-1].upper()
+        if state != "SUCCEEDED":
+            error = getattr(getattr(r.status, "error", None), "message", None)
+            raise RuntimeError(f"Read-only SQL failed ({state}): {error or r.status}")
+        schema = getattr(getattr(r, "manifest", None), "schema", None)
+        if schema is None:
+            raise RuntimeError("Read-only SQL succeeded without returning a result schema")
+        cols = [c.name for c in schema.columns]
+        return [dict(zip(cols, row)) for row in (getattr(getattr(r, "result", None), "data_array", None) or [])]
 
 
 def validate_readonly(query: str) -> None:
-    if not READONLY_SQL.match(query) or FORBIDDEN.search(query) or ";" in query.strip().rstrip(";"):
+    statement = query.strip()
+    if statement.endswith(";"):
+        statement = statement[:-1]
+    if not READONLY_SQL.match(query) or FORBIDDEN.search(query) or ";" in statement:
         raise PermissionError("Only single read-only SELECT/WITH/DESCRIBE/SHOW statements are allowed")
 
 
@@ -100,11 +122,14 @@ class LumenTools:
 
     # ---- the only write ----
     def propose_fix(self, incident_id: str, root_cause_id: str, summary: str, sql_patch: str, code_patch: str,
-                    confidence: float, evidence: list, writer=None) -> str:
-        pid = f"FP-{uuid.uuid4().hex[:10]}"
+                    confidence: float, evidence: list, *, decision: str, reviewer: str, writer=None) -> str:
+        if decision != "approve" or not reviewer.strip():
+            raise PermissionError("A named reviewer must explicitly approve a proposal before it can be written")
+        stable_key = hashlib.sha256(f"{incident_id}:{root_cause_id}".encode()).hexdigest()[:16]
+        pid = f"FP-{stable_key}"
         row = dict(proposal_id=pid, incident_id=incident_id, root_cause_id=root_cause_id, summary=summary, sql_patch=sql_patch,
                    code_patch=code_patch, confidence=float(confidence), evidence_json=json.dumps(evidence, default=str),
-                   status="PENDING_APPROVAL", proposed_by="lumen-rca-agent")
+                   status="APPROVED", proposed_by="lumen-rca-agent", reviewed_by=reviewer.strip())
         if writer is not None:
             writer(row)
         return pid

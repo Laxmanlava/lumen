@@ -23,7 +23,7 @@ def read_stream(spark: SparkSession, cfg, topic: str, dbutils=None) -> DataFrame
                 .load(path)
                 .select("key", "value",
                         F.lit(topic).alias("topic"), F.lit(0).alias("partition"),
-                        F.monotonically_increasing_id().alias("offset"),
+                        F.xxhash64("_metadata.file_path", "value").alias("offset"),
                         F.current_timestamp().alias("timestamp"),
                         F.col("_metadata.file_path").alias("_src")))
     return (spark.readStream.format("kafka").options(**kafka_read_options(cfg, topic, dbutils)).load()

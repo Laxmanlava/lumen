@@ -24,7 +24,7 @@ def ensure_scd2_table(spark: SparkSession, target: str, sample: DataFrame, keys:
         sk BIGINT GENERATED ALWAYS AS IDENTITY,
         {cols},
         _hash_diff STRING, valid_from TIMESTAMP, valid_to TIMESTAMP, is_current BOOLEAN, _version INT)
-      CLUSTER BY ({", ".join(keys)}, is_current)
+      CLUSTER BY ({", ".join(keys)})
       TBLPROPERTIES ('delta.enableChangeDataFeed'='true', 'delta.enableDeletionVectors'='true')""")
 
 

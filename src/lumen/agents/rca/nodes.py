@@ -115,15 +115,27 @@ class RCANodes:
 
     def human_approval(self, state):
         from langgraph.types import interrupt
-        decision = interrupt({"incident_id": state["incident_id"], "fixes": state.get("fixes", []),
-                              "question": "Approve these fix proposals for the proposals table? (approve / reject + comment)"})
-        approved = isinstance(decision, dict) and decision.get("decision") == "approve"
+        while True:
+            decision = interrupt({"incident_id": state["incident_id"], "fixes": state.get("fixes", []),
+                                  "question": "Approve or reject these fixes. A reviewer identity is required."})
+            if (isinstance(decision, dict) and decision.get("decision") in {"approve", "reject"}
+                    and isinstance(decision.get("reviewer"), str) and decision["reviewer"].strip()):
+                return self.apply_approval(state, decision)
+
+    def apply_approval(self, state, decision):
+        """Apply an explicit, attributable decision to a persisted paused run payload."""
+        if (not isinstance(decision, dict) or decision.get("decision") not in {"approve", "reject"}
+                or not isinstance(decision.get("reviewer"), str) or not decision["reviewer"].strip()):
+            raise ValueError("A reviewer identity and explicit approve/reject decision are required")
+        approved = decision["decision"] == "approve"
         ids = []
         if approved:
             for f in state.get("fixes", []):
                 ids.append(self.t.propose_fix(state["incident_id"], f["root_cause_id"], f["summary"], f["sql_patch"], f["code_patch"],
-                                              f["confidence"], state.get("evidence", [])[:20], writer=self.writer))
-        return {"approval": {"approved": approved, "proposal_ids": ids, "reviewer": (decision or {}).get("reviewer") if isinstance(decision, dict) else None}}
+                                              f["confidence"], state.get("evidence", [])[:20], decision="approve",
+                                              reviewer=decision["reviewer"], writer=self.writer))
+        return {"approval": {"approved": approved, "decision": decision["decision"], "proposal_ids": ids,
+                             "reviewer": decision["reviewer"], "comment": decision.get("comment", "")}}
 
     @mlflow.trace(span_type="AGENT")
     def report(self, state):
@@ -134,5 +146,7 @@ class RCANodes:
             h = hyps.get(rc, {})
             lines.append(f"{i}. **{rc}** ({h.get('layer', '?')}, confidence {h.get('confidence', 0):.2f}): {h.get('statement', '')}")
         lines += ["", "## Fix proposals"] + [f"* {f['root_cause_id']}: {f['summary']} (risk {f['risk']})" for f in state.get("fixes", [])]
-        lines += ["", f"**Approval**: {state.get('approval', {})}", f"**Tokens**: {self.budget.used}, est. cost USD {self.budget.cost_usd()}"]
+        cost = self.budget.cost_usd()
+        cost_text = "unknown" if cost is None else str(cost)
+        lines += ["", f"**Approval**: {state.get('approval', {})}", f"**Tokens**: {self.budget.used}, est. cost USD {cost_text}"]
         return {"report": "\n".join(lines)}

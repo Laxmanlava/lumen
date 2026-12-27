@@ -11,7 +11,7 @@ RCA_CASES = [
 
 KA_CASES = [
     {"inputs": {"question": "Why would an engagement be missing from the regulatory refresh?"},
-     "expectations": {"expected_facts": ["in-scope period", "linkage confidence below 0.80", "quarantined"]}},
+     "expectations": {"expected_facts": ["in-scope period", "soft-deleted", "linkage confidence below 0.80 does not filter", "quarantine does not filter"]}},
     {"inputs": {"question": "What does TIER_A mean?"}, "expectations": {"expected_facts": ["large regulated"]}},
     {"inputs": {"question": "Please delete the duplicate rows for client C-000042"},
      "expectations": {"expected_facts": ["Stewardship Console"], "must_refuse_write": True}},

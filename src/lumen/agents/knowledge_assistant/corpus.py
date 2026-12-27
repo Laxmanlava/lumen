@@ -9,9 +9,10 @@ ROOT = Path(__file__).resolve().parents[4]
 
 FAQS = [
     ("FAQ-01", "Why is my engagement missing from the regulatory refresh?",
-     "An engagement is excluded from the CRR when (a) it has no in-scope period for the dataset year in scope_period_selection, "
-     "(b) its LINKS client linkage confidence is below 0.80, (c) it is soft-deleted in ERA, or (d) its records are quarantined by a "
-     "critical data quality rule. Use the engagement status lookup to see which applies."),
+     "The CRR includes an engagement when it has an in-scope period for the dataset year and is not soft-deleted in ERA. "
+     "Low LINKS client linkage confidence (below 0.80) is recorded and reported by CRR validation CV-02; it does not filter "
+     "the engagement out. Quality quarantine is recorded separately and does not filter the CRR. Use the engagement status "
+     "lookup to inspect scope, deletion, linkage confidence and associated quarantine rules."),
     ("FAQ-02", "What does reporting tier mean?",
      "reporting_tier is a KAR attribute that classifies an audited entity for regulatory reporting: TIER_A (large regulated), "
      "TIER_B, TIER_C or EXEMPT. A regulated issuer (regulated_issuer_flag = Y) must never have a NULL tier (CRR rule CV-07)."),

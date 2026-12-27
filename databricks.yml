@@ -13,11 +13,13 @@ variables:
     default: "1"
   warehouse_id:
     description: SQL warehouse for MCP read-only SQL and dashboards
-    default: ""
+    default: fb22ee7cca9b2f8f
   sonnet_endpoint:
-    default: databricks-claude-sonnet-4-5
+    description: Chat endpoint for answer and reasoning roles
+    default: databricks-gpt-oss-120b
   haiku_endpoint:
-    default: databricks-claude-haiku-4-5
+    description: Chat endpoint for routing and extraction roles
+    default: databricks-gpt-oss-20b
 
 targets:
   dev:
