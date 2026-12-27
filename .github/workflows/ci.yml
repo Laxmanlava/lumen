@@ -1,5 +1,5 @@
 name: ci
-on: [pull_request, push]
+on: [pull_request, push, workflow_dispatch]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -11,7 +11,7 @@ jobs:
       - run: pytest -q tests -m "not spark and not llm"
   deploy-dev:
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

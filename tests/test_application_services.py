@@ -1,4 +1,5 @@
 """Mocked contract tests for the shared assistant services and consumers."""
+import logging
 import re
 from types import SimpleNamespace
 
@@ -9,6 +10,7 @@ from lumen.application.answer import AnswerService
 from lumen.application.business import BusinessAssistant
 from lumen.application.contracts import DiagnosticResult, RetrievalResult
 from lumen.application.diagnostics import DiagnosticsService
+from lumen.application.intent import IntentSafetyPolicy
 from lumen.application.retrieval import RetrievalService
 from lumen.application.safety import SafetyService
 from lumen.application.telemetry import RequestTelemetry, reset_current_request, set_current_request
@@ -61,6 +63,7 @@ def test_chat_adapter_retries_transient_failures_with_a_fixed_attempt_bound():
 
 
 def test_chat_adapter_records_provider_token_usage_without_prompt_content(caplog):
+    caplog.set_level(logging.INFO)
     response = {"choices": [{"message": {"content": "answer"}}],
                 "usage": {"prompt_tokens": 11, "completion_tokens": 7}}
     request = RequestTelemetry("request-test")
@@ -193,6 +196,7 @@ def test_sql_failure_is_propagated_to_consumer():
 
 
 def test_streamlit_consumer_use_case_uses_shared_services_and_logs_metadata(caplog):
+    caplog.set_level(logging.INFO)
     safety = SafetyService()
     retrieval = RetrievalService(FakeChunks([_chunk("A", "CRR", "CRR rule", [1, 0])]), FakeEmbedder([[1, 0]]))
     diagnostics = DiagnosticsService(FakeSql(), "lumen_dev")
@@ -204,6 +208,26 @@ def test_streamlit_consumer_use_case_uses_shared_services_and_logs_metadata(capl
     assert result.correlation_id == record.correlation_id
     assert record.latency_ms >= 0 and record.input_tokens is None and record.output_tokens is None
     assert "Explain CRR" not in record.message
+
+
+@pytest.mark.parametrize("question", [
+    "What does TIER_A mean?",
+    "Why are records missing?",
+    "What is SCD2?",
+])
+def test_supported_domain_questions_are_not_rejected_as_out_of_scope(question):
+    policy = IntentSafetyPolicy(SafetyService(), DiagnosticsService(FakeSql(), "lumen_dev"))
+
+    assessment = policy.assess(question)
+
+    assert assessment.intent == "docs"
+    assert not assessment.blocked
+
+
+def test_unrelated_question_remains_out_of_scope():
+    policy = IntentSafetyPolicy(SafetyService(), DiagnosticsService(FakeSql(), "lumen_dev"))
+
+    assert policy.assess("Can you recommend a dinner recipe?").intent == "out_of_scope"
 
 
 def test_application_and_langgraph_share_intent_safety_policy():
