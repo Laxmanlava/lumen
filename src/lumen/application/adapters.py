@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import threading
 import time
@@ -10,6 +11,9 @@ from typing import Any
 from lumen.agents.knowledge_assistant.index import embed
 from lumen.agents.tools import WarehouseBackend, validate_readonly
 from lumen.application.ports import ChatModel, ChunkStore, Embedder, SqlExecutor
+from lumen.application.telemetry import current_request
+
+log = logging.getLogger(__name__)
 
 
 class DatabricksEmbeddingAdapter(Embedder):
@@ -21,15 +25,45 @@ class DatabricksEmbeddingAdapter(Embedder):
 
 
 class DatabricksChatAdapter(ChatModel):
-    def __init__(self, client, endpoint: str):
+    def __init__(self, client, endpoint: str, max_attempts: int = 3, retry_delay_seconds: float = 0.2):
+        if max_attempts < 1:
+            raise ValueError("max_attempts must be >= 1")
         self.client, self.endpoint = client, endpoint
+        self.max_attempts, self.retry_delay_seconds = max_attempts, retry_delay_seconds
 
     def complete(self, messages: list[dict[str, str]], *, max_tokens: int, temperature: float) -> str:
-        response = self.client.api_client.do(
-            "POST", f"/serving-endpoints/{self.endpoint}/invocations",
-            body={"messages": messages, "max_tokens": max_tokens, "temperature": temperature},
-        )
+        for attempt in range(self.max_attempts):
+            started = time.monotonic()
+            try:
+                response = self.client.api_client.do(
+                    "POST", f"/serving-endpoints/{self.endpoint}/invocations",
+                    body={"messages": messages, "max_tokens": max_tokens, "temperature": temperature},
+                )
+                break
+            except Exception as exc:  # SDK error types vary across workspace runtimes.
+                status_code = getattr(exc, "status_code", None) or getattr(exc, "status", None)
+                transient = status_code in {408, 429, 500, 502, 503, 504} or any(
+                    marker in type(exc).__name__.lower() for marker in
+                    ("timeout", "deadline", "connection", "temporarily", "unavailable", "toomanyrequests")
+                )
+                if not transient or attempt + 1 >= self.max_attempts:
+                    raise
+                time.sleep(min(self.retry_delay_seconds * (2 ** attempt), 1.0))
+            finally:
+                elapsed_ms = round((time.monotonic() - started) * 1000, 2)
         try:
+            usage = response.get("usage") or {}
+            request = current_request()
+            if request is not None:
+                request.record_tokens(usage.get("prompt_tokens", usage.get("input_tokens")),
+                                      usage.get("completion_tokens", usage.get("output_tokens")))
+            log.info("model_call_complete", extra={
+                "correlation_id": request.correlation_id if request else None,
+                "endpoint": self.endpoint,
+                "latency_ms": elapsed_ms,
+                "input_tokens": usage.get("prompt_tokens", usage.get("input_tokens")),
+                "output_tokens": usage.get("completion_tokens", usage.get("output_tokens")),
+            })
             return response["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError(f"Unexpected response from chat endpoint {self.endpoint!r}") from exc
@@ -81,7 +115,7 @@ def build_databricks_services(*, client=None, catalog: str | None = None, wareho
     if client is None:
         from databricks.sdk import WorkspaceClient
         from databricks.sdk.core import Config
-        client = WorkspaceClient(config=Config())
+        client = WorkspaceClient(config=Config(http_timeout_seconds=15, retry_timeout_seconds=10))
     catalog = catalog or os.getenv("LUMEN_CATALOG", "lumen_dev")
     warehouse_id = warehouse_id or os.getenv("LUMEN_WAREHOUSE_ID", "")
     chat_endpoint = chat_endpoint or os.getenv("LUMEN_CHAT_ENDPOINT", "databricks-gpt-oss-120b")

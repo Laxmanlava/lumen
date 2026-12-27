@@ -41,7 +41,8 @@ class WarehouseBackend:
         w = self.client
         if w is None:
             from databricks.sdk import WorkspaceClient
-            w = WorkspaceClient()
+            from databricks.sdk.core import Config
+            w = WorkspaceClient(config=Config(http_timeout_seconds=15, retry_timeout_seconds=10))
             self.client = w
         r = w.statement_execution.execute_statement(statement=query, warehouse_id=self.warehouse_id,
                                                      wait_timeout="50s", row_limit=self.row_limit)

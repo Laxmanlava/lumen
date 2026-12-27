@@ -20,6 +20,12 @@ class SafetyService:
             confidence=1.0,
         )
 
+    def refuse_out_of_scope(self) -> AnswerResponse:
+        return AnswerResponse(
+            answer="I can only help with Lumen platform data, rules and record status.",
+            confidence=1.0,
+        )
+
     def validate(self, answer: str, allowed_citations: set[str] | frozenset[str]) -> AnswerResponse:
         result = check_output(answer, set(allowed_citations))
         text = result["answer"]

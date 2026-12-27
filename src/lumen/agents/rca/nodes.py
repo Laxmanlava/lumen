@@ -1,5 +1,5 @@
-"""LangGraph node implementations. Each specialist calls deterministic tools first (evidence), then one LLM call
-to interpret them. Haiku interprets tabular evidence. Sonnet handles code and critique."""
+"""LangGraph node implementations. Specialists gather deterministic evidence before model interpretation.
+The 20B endpoint handles tabular evidence; the 120B endpoint handles code and critique."""
 from __future__ import annotations
 
 import json

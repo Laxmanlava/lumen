@@ -1,4 +1,6 @@
-"""Role-based LLM access: Claude Haiku for cheap/fast work, Claude Sonnet for reasoning.
+"""Role-based LLM access over Databricks Foundation Model API endpoints.
+
+`databricks-gpt-oss-20b` handles fast roles; `databricks-gpt-oss-120b` handles reasoning and writing.
 
 * get_llm(role)          → ChatDatabricks bound to the endpoint configured for the role
 * structured(role, Model) → structured output with schema validation and model fallback

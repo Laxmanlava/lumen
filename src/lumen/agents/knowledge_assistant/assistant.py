@@ -85,10 +85,7 @@ def build_assistant(chunks_loader=None, embed_fn=None, tools=None, budget: Token
     @mlflow.trace(span_type="LLM")
     def answer(state):
         if state["intent"]["intent"] == "out_of_scope":
-            response = safety.refuse_blocked() if state["guard"]["blocked"] else None
-            if response is None:
-                response = type("Response", (), {"answer": "I can only help with Lumen platform data, rules and record status.",
-                                                   "citations": [], "confidence": 1.0})()
+            response = safety.refuse_blocked() if state["guard"]["blocked"] else safety.refuse_out_of_scope()
             return {"answer": {"answer": response.answer, "citations": response.citations,
                                "confidence": response.confidence}}
 

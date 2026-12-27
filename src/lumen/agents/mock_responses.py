@@ -1,4 +1,4 @@
-"""Scripted structured responses keyed by schema name. They mimic what Sonnet/Haiku return."""
+"""Scripted structured responses keyed by schema name for offline tests."""
 from __future__ import annotations
 
 

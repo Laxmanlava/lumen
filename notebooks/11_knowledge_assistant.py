@@ -10,7 +10,7 @@ dbutils.library.restartPython()
 
 # MAGIC %md
 # MAGIC # 11 Knowledge Assistant
-# MAGIC Builds the synthetic corpus, embeds it into Delta, and runs the business-user assistant (Haiku classify, Sonnet answer).
+# MAGIC Builds the synthetic corpus, embeds it into Delta, and runs the assistant with shared deterministic intent/safety policy and gpt-oss answer generation.
 # MAGIC
 # MAGIC _Synthetic data only (Halcyon Assurance Partners is fictional)._
 

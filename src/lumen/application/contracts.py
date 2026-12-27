@@ -24,15 +24,20 @@ class DiagnosticResult:
     kind: str
     rows: list[dict] = field(default_factory=list)
     root_cause_counts: dict[str, int] = field(default_factory=dict)
+    total_count: int | None = None
+    page: int = 1
+    page_size: int | None = None
 
     @property
     def count(self) -> int:
-        return len(self.rows)
+        return len(self.rows) if self.total_count is None else self.total_count
 
     def evidence(self) -> dict:
         return {
             "kind": self.kind,
             "count": self.count,
+            "page": self.page,
+            "page_size": self.page_size,
             "root_cause_counts": self.root_cause_counts,
             "rows": self.rows,
         }
@@ -52,3 +57,4 @@ class AssistantResult:
     response: AnswerResponse
     retrieval: RetrievalResult
     diagnostics: DiagnosticResult | None = None
+    correlation_id: str = ""

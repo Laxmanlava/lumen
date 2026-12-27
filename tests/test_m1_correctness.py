@@ -15,7 +15,7 @@ def test_faq_and_ka_eval_describe_actual_crr_membership():
     assert "does not filter" in faq
     assert "quarantine is recorded separately" in faq
     assert "does not filter" in eval_facts
-    assert "quarantine does not filter" in eval_facts
+    assert "quality quarantine is recorded separately" in eval_facts
     assert "are excluded from the crr" not in faq
 
 

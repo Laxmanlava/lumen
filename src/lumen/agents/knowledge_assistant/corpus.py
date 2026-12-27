@@ -45,13 +45,19 @@ def _split_markdown(doc_id: str, text: str, max_chars: int = 2400, overlap: int 
 
 def build_chunks() -> list[dict]:
     out = []
-    runbook = (ROOT / "docs/OPERATIONS_RUNBOOK.md").read_text()
+    runbook = (ROOT / "docs/RUNBOOK.md").read_text(encoding="utf-8")
     for part in re.split(r"\n(?=## RB-)", runbook):
         m = re.match(r"## (RB-\d+)", part)
         if m:
             out += [dict(c, doc_type="runbook", app="platform") for c in _split_markdown(m.group(1), part)]
-    out += [dict(c, doc_type="data_dictionary", app="all") for c in _split_markdown("DATA_MODEL", (ROOT / "docs/DATA_MODEL.md").read_text())]
-    out += [dict(c, doc_type="rules", app="quality") for c in _split_markdown("DQ_RULES", (ROOT / "conf/dq_rules.yml").read_text())]
+    architecture = (ROOT / "docs/ARCHITECTURE.md").read_text(encoding="utf-8")
+    match = re.search(r"(?ms)^## Data dictionary\s*\n(.*?)(?=^## |\Z)", architecture)
+    if match is None:
+        raise RuntimeError("Architecture document has no Data dictionary section")
+    out += [dict(c, doc_type="data_dictionary", app="all") for c in _split_markdown("DATA_MODEL", match.group(1))]
+    out += [dict(c, doc_type="rules", app="quality") for c in _split_markdown(
+        "DQ_RULES", (ROOT / "conf/dq_rules.yml").read_text(encoding="utf-8")
+    )]
     for fid, q, a in FAQS:
         out.append({"chunk_id": f"{fid}#0", "doc_id": fid, "title": q, "content": f"Q: {q}\nA: {a}", "doc_type": "faq", "app": "all"})
     for pid, t, body in POSTMORTEMS:

@@ -1,5 +1,7 @@
 # Bug Fixes and Root Causes — 2026-12-27
 
+> Historical session log. Deployment, run IDs, endpoint availability, and app status below describe the 2026-12-27 snapshot and are not current readiness claims. See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for current verification status.
+
 This report records the issues found and addressed during today's Databricks deployment and Knowledge Assistant session.
 
 ## 1. Knowledge index timed out

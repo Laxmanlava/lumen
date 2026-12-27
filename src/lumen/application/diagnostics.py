@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import re
-from collections import Counter
 
 from lumen.application.contracts import DiagnosticResult
 from lumen.application.ports import SqlExecutor
@@ -10,6 +9,8 @@ from lumen.application.ports import SqlExecutor
 _ENGAGEMENT_ID = re.compile(r"E-[A-Za-z0-9]{8,12}", re.IGNORECASE)
 _COVERAGE_TERMS = re.compile(r"\b(any|which|how many|list|show|are there|currently|each|every|root cause)\b", re.I)
 _MISSING_TERMS = re.compile(r"\b(missing|absent|excluded|left out|not in|omitted)\b", re.I)
+DEFAULT_PAGE_SIZE = 100
+MAX_PAGE_SIZE = 500
 
 
 class DiagnosticsService:
@@ -28,12 +29,12 @@ class DiagnosticsService:
     def has_engagement_id(question: str) -> bool:
         return bool(_ENGAGEMENT_ID.search(question))
 
-    def for_question(self, question: str) -> DiagnosticResult | None:
+    def for_question(self, question: str, *, page: int = 1, page_size: int = DEFAULT_PAGE_SIZE) -> DiagnosticResult | None:
         match = _ENGAGEMENT_ID.search(question)
         if match:
             return self.engagement(match.group(0).upper())
         if _COVERAGE_TERMS.search(question) and _MISSING_TERMS.search(question):
-            return self.coverage()
+            return self.coverage(page=page, page_size=page_size)
         return None
 
     def engagement(self, engagement_id: str) -> DiagnosticResult:
@@ -43,13 +44,26 @@ class DiagnosticsService:
         classified = [self._classify(row) for row in rows]
         return DiagnosticResult(kind="engagement", rows=classified)
 
-    def coverage(self) -> DiagnosticResult:
-        statement = self._query(
-            "c.engagement_id IS NULL AND COALESCE(e.status, '') <> 'ARCHIVED'"
-        ) + " LIMIT 1000"
+    def coverage(self, *, page: int = 1, page_size: int = DEFAULT_PAGE_SIZE) -> DiagnosticResult:
+        if page < 1 or not 1 <= page_size <= MAX_PAGE_SIZE:
+            raise ValueError(f"page must be >= 1 and page_size must be between 1 and {MAX_PAGE_SIZE}")
+        base = self._base_query("c.engagement_id IS NULL AND COALESCE(e.status, '') <> 'ARCHIVED'")
+        totals = self.sql.query(f"""SELECT COUNT(*) AS total_count,
+            SUM(CASE WHEN is_soft_deleted THEN 1 ELSE 0 END) AS deleted_count,
+            SUM(CASE WHEN NOT is_soft_deleted AND in_scope_rows = 0 THEN 1 ELSE 0 END) AS no_scope_count,
+            SUM(CASE WHEN NOT is_soft_deleted AND in_scope_rows > 0 THEN 1 ELSE 0 END) AS unknown_count
+            FROM ({base}) coverage""")[0]
+        total_count = int(totals.get("total_count") or 0)
+        counts = {
+            "Soft-deleted in Silver; CRR filters out soft-deleted engagements": int(totals.get("deleted_count") or 0),
+            "No in-scope period for this dataset year; CRR scope join excludes the engagement": int(totals.get("no_scope_count") or 0),
+            "No known exclusion predicate found; inspect CRR materialization and run state": int(totals.get("unknown_count") or 0),
+        }
+        offset = (page - 1) * page_size
+        statement = f"{base} ORDER BY e.engagement_id LIMIT {page_size} OFFSET {offset}"
         rows = [self._classify(row) for row in self.sql.query(statement)]
-        counts = dict(Counter(row["root_cause"] for row in rows))
-        return DiagnosticResult(kind="coverage", rows=rows, root_cause_counts=counts)
+        return DiagnosticResult(kind="coverage", rows=rows, root_cause_counts=counts,
+                                total_count=total_count, page=page, page_size=page_size)
 
     @staticmethod
     def _truth(value) -> bool:
@@ -87,6 +101,9 @@ class DiagnosticsService:
         return row
 
     def _query(self, where: str) -> str:
+        return self._base_query(where) + " ORDER BY e.engagement_id"
+
+    def _base_query(self, where: str) -> str:
         c = self.catalog
         return f"""WITH scope AS (
                      SELECT engagement_id, dataset_year, COUNT(*) AS selection_rows,
@@ -120,5 +137,4 @@ class DiagnosticsService:
                  LEFT JOIN linkage l ON l.entity_id = e.entity_id
                  LEFT JOIN quarantines q ON q.engagement_id = e.engagement_id
                  LEFT JOIN current_crr c ON c.engagement_id = e.engagement_id
-                 WHERE {where}
-                 ORDER BY e.engagement_id"""
+                 WHERE {where}"""
