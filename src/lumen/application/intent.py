@@ -6,8 +6,8 @@ import re
 from lumen.application.contracts import InputAssessment
 
 _SUPPORTED_DOMAIN = re.compile(
-    r"\b(engagement|crr|regulatory|reporting|tier|kar|era|orbit|links|audit|steward|"
-    r"data|quality|validation|dq|client|entity|billing|runbook|silver|gold)\b",
+    r"\b(engagement|crr|regulatory|reporting|tier(?:_a)?|kar|era|orbit|links|audit|steward|"
+    r"data|records?|scd2|quality|validation|dq|client|entity|billing|runbook|silver|gold)\b",
     re.I,
 )
 
